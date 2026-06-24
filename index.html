@@ -1,0 +1,1235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Atelier — Digital Craftsmanship</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&family=Space+Grotesk:wght@300;500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --color-void: #030305;
+            --color-deep: #0a0a12;
+            --color-midnight: #12121a;
+            --color-surface: #1a1a25;
+            --color-accent: #6366f1;
+            --color-warm: #f43f5e;
+            --color-gold: #fbbf24;
+            
+            --color-text: #f8fafc;
+            --color-text-muted: #94a3b8;
+            --color-text-subtle: #475569;
+            
+            --space-xs: 0.5rem;
+            --space-sm: 1rem;
+            --space-md: 2rem;
+            --space-lg: 4rem;
+            --space-xl: 8rem;
+            --space-xxl: 12rem;
+            
+            --font-display: 'Space Grotesk', sans-serif;
+            --font-body: 'Inter', sans-serif;
+            
+            --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: var(--font-body);
+            background-color: var(--color-void);
+            color: var(--color-text);
+            overflow-x: hidden;
+            line-height: 1.6;
+            cursor: none;
+        }
+
+        /* Global Ambient Background - ties everything together */
+        .ambient-background {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            z-index: -2;
+            background: 
+                radial-gradient(ellipse at 20% 30%, rgba(99, 102, 241, 0.08) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 70%, rgba(244, 63, 94, 0.06) 0%, transparent 50%),
+                var(--color-void);
+            pointer-events: none;
+        }
+
+        .gradient-mesh {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            opacity: 0.4;
+            background: 
+                radial-gradient(circle at 0% 0%, var(--color-deep) 0%, transparent 50%),
+                radial-gradient(circle at 100% 100%, var(--color-midnight) 0%, transparent 40%),
+                radial-gradient(circle at 50% 50%, rgba(26, 26, 37, 0.3) 0%, transparent 60%);
+            pointer-events: none;
+        }
+
+        /* Progress Bar */
+        .progress-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 2px;
+            background: linear-gradient(90deg, var(--color-accent), var(--color-warm));
+            z-index: 9999;
+            transform-origin: left;
+            will-change: transform;
+            transform: scaleX(0);
+        }
+
+        /* Custom Cursor */
+        .cursor {
+            position: fixed;
+            width: 20px;
+            height: 20px;
+            border: 1px solid var(--color-accent);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 10000;
+            transition: width 0.3s var(--ease-out-expo), 
+                        height 0.3s var(--ease-out-expo),
+                        background 0.3s,
+                        border-color 0.3s;
+            transform: translate(-50%, -50%);
+            mix-blend-mode: difference;
+        }
+
+        .cursor.hover {
+            width: 60px;
+            height: 60px;
+            background: rgba(99, 102, 241, 0.1);
+            border-color: var(--color-warm);
+        }
+
+        .cursor-dot {
+            position: fixed;
+            width: 4px;
+            height: 4px;
+            background: var(--color-text);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 10001;
+            transform: translate(-50%, -50%);
+        }
+
+        /* Utility */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 var(--space-md);
+        }
+
+        .reveal-text {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity 0.8s var(--ease-out-expo),
+                        transform 0.8s var(--ease-out-expo);
+        }
+
+        .reveal-text.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Section Base - Now transparent with subtle overlays */
+        section {
+            position: relative;
+            min-height: 100vh;
+            width: 100%;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            /* No solid backgrounds here - let the ambient show through */
+            background: transparent;
+        }
+
+        /* Noise Texture */
+        .noise-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9998;
+            opacity: 0.025;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+
+        /* HERO SECTION - Blends into void, transitions to deep */
+        .hero {
+            position: relative;
+        }
+
+        /* Gradient overlay that bleeds into next section */
+        .hero::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 40vh;
+            background: linear-gradient(to bottom, transparent, var(--color-deep));
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        .hero-bg-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            opacity: 0.5;
+        }
+
+        /* Constrained blobs - not spreading */
+        .hero-blob {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(60px);
+            z-index: 1;
+            will-change: transform;
+            opacity: 0.6;
+        }
+
+        .blob-1 {
+            width: 400px;
+            height: 400px;
+            background: var(--color-accent);
+            top: 15%;
+            left: 10%;
+            opacity: 0.25;
+        }
+
+        .blob-2 {
+            width: 300px;
+            height: 300px;
+            background: var(--color-warm);
+            bottom: 20%;
+            right: 10%;
+            opacity: 0.15;
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 10;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 0 var(--space-md);
+            text-align: center;
+        }
+
+        .hero-eyebrow {
+            font-family: var(--font-display);
+            font-size: 0.875rem;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            color: var(--color-accent);
+            margin-bottom: var(--space-md);
+            display: block;
+        }
+
+        .hero-title {
+            font-family: var(--font-display);
+            font-size: clamp(3rem, 8vw, 6rem);
+            font-weight: 300;
+            line-height: 1.1;
+            margin-bottom: var(--space-md);
+            background: linear-gradient(135deg, var(--color-text) 0%, var(--color-text-muted) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            will-change: transform;
+        }
+
+        .hero-subtitle {
+            font-size: 1.25rem;
+            color: var(--color-text-muted);
+            max-width: 600px;
+            margin: 0 auto var(--space-lg);
+            font-weight: 300;
+        }
+
+        .scroll-indicator {
+            position: absolute;
+            bottom: var(--space-lg);
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: var(--space-sm);
+            color: var(--color-text-subtle);
+            font-size: 0.75rem;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            z-index: 10;
+        }
+
+        .scroll-line {
+            width: 1px;
+            height: 60px;
+            background: linear-gradient(to bottom, var(--color-accent), transparent);
+            animation: scrollPulse 2s infinite;
+        }
+
+        @keyframes scrollPulse {
+            0%, 100% { opacity: 0.3; transform: scaleY(0.5); }
+            50% { opacity: 1; transform: scaleY(1); }
+        }
+
+        /* DEPTH SHOWCASE - Bridges from deep to midnight */
+        .depth-showcase {
+            position: relative;
+            background: linear-gradient(to bottom, 
+                var(--color-deep) 0%, 
+                rgba(18, 18, 26, 0.95) 50%,
+                var(--color-midnight) 100%
+            );
+            padding: var(--space-xxl) 0;
+            margin-top: -1px; /* Seamless join */
+        }
+
+        /* Bridge gradient from previous section */
+        .depth-showcase::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 30vh;
+            background: linear-gradient(to bottom, var(--color-deep), transparent);
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .depth-container {
+            position: relative;
+            width: 100%;
+            height: 100vh;
+            perspective: 1000px;
+            z-index: 2;
+        }
+
+        .floating-card {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 20px;
+            padding: var(--space-md);
+            will-change: transform;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.3);
+        }
+
+        .card-1 {
+            width: 280px;
+            height: 380px;
+            top: 10%;
+            left: 10%;
+            z-index: 3;
+            border-color: rgba(99, 102, 241, 0.15);
+        }
+
+        .card-2 {
+            width: 240px;
+            height: 340px;
+            top: 30%;
+            right: 15%;
+            z-index: 2;
+        }
+
+        .card-3 {
+            width: 200px;
+            height: 280px;
+            bottom: 15%;
+            left: 25%;
+            z-index: 4;
+            background: rgba(244, 63, 94, 0.03);
+            border-color: rgba(244, 63, 94, 0.1);
+        }
+
+        .card-4 {
+            width: 180px;
+            height: 240px;
+            top: 20%;
+            left: 45%;
+            z-index: 1;
+            opacity: 0.5;
+        }
+
+        .floating-orb {
+            position: absolute;
+            border-radius: 50%;
+            will-change: transform;
+            filter: blur(40px);
+        }
+
+        .orb-1 {
+            width: 200px;
+            height: 200px;
+            background: var(--color-accent);
+            opacity: 0.15;
+            top: 60%;
+            right: 30%;
+        }
+
+        .orb-2 {
+            width: 150px;
+            height: 150px;
+            background: var(--color-warm);
+            opacity: 0.1;
+            top: 25%;
+            left: 60%;
+        }
+
+        .depth-title {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-family: var(--font-display);
+            font-size: clamp(2rem, 5vw, 4rem);
+            font-weight: 700;
+            text-align: center;
+            z-index: 5;
+            pointer-events: none;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            background: linear-gradient(135deg, var(--color-text) 0%, rgba(248, 250, 252, 0.3) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        /* CONTENT SECTION - Flows midnight to deep */
+        .content-section {
+            position: relative;
+            background: linear-gradient(to bottom, 
+                var(--color-midnight) 0%,
+                rgba(18, 18, 26, 0.98) 50%,
+                var(--color-deep) 100%
+            );
+            padding: var(--space-xxl) 0;
+            min-height: 150vh;
+            margin-top: -1px;
+        }
+
+        .content-section::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 40vh;
+            background: linear-gradient(to bottom, var(--color-midnight), transparent);
+            pointer-events: none;
+        }
+
+        .content-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: var(--space-xl);
+            align-items: center;
+            position: relative;
+            z-index: 2;
+        }
+
+        .content-text {
+            position: sticky;
+            top: 30vh;
+            height: fit-content;
+        }
+
+        .section-label {
+            font-family: var(--font-display);
+            font-size: 0.875rem;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            color: var(--color-accent);
+            margin-bottom: var(--space-sm);
+        }
+
+        .content-heading {
+            font-family: var(--font-display);
+            font-size: clamp(2rem, 4vw, 3.5rem);
+            font-weight: 300;
+            line-height: 1.2;
+            margin-bottom: var(--space-md);
+        }
+
+        .content-body {
+            color: var(--color-text-muted);
+            font-size: 1.125rem;
+            line-height: 1.8;
+            margin-bottom: var(--space-lg);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: var(--space-md);
+        }
+
+        .stat-item {
+            border-left: 1px solid rgba(255, 255, 255, 0.1);
+            padding-left: var(--space-md);
+        }
+
+        .stat-number {
+            font-family: var(--font-display);
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--color-text);
+            display: block;
+            line-height: 1;
+            margin-bottom: var(--space-xs);
+        }
+
+        .stat-label {
+            font-size: 0.875rem;
+            color: var(--color-text-subtle);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        .content-visual {
+            position: relative;
+            height: 600px;
+        }
+
+        .visual-blob {
+            position: absolute;
+            width: 400px;
+            height: 400px;
+            background: linear-gradient(135deg, var(--color-accent), var(--color-warm));
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.15;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            will-change: transform;
+        }
+
+        .visual-shape {
+            position: absolute;
+            width: 300px;
+            height: 400px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            will-change: transform;
+            animation: morphShape 8s ease-in-out infinite;
+        }
+
+        @keyframes morphShape {
+            0%, 100% { border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%; }
+            25% { border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%; }
+            50% { border-radius: 30% 60% 70% 40% / 50% 60% 30% 60%; }
+            75% { border-radius: 60% 40% 60% 30% / 40% 70% 40% 60%; }
+        }
+
+        /* INTERACTIVE SECTION - Subtle gradient, not solid */
+        .interactive-section {
+            position: relative;
+            background: linear-gradient(to bottom,
+                var(--color-deep) 0%,
+                rgba(26, 26, 37, 0.95) 50%,
+                var(--color-midnight) 100%
+            );
+            margin-top: -1px;
+        }
+
+        .interactive-section::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 30vh;
+            background: linear-gradient(to bottom, var(--color-deep), transparent);
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        .interactive-container {
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .interactive-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            opacity: 0.8;
+        }
+
+        .interactive-content {
+            position: relative;
+            z-index: 10;
+            text-align: center;
+            max-width: 800px;
+            padding: var(--space-md);
+        }
+
+        .interactive-title {
+            font-family: var(--font-display);
+            font-size: clamp(2.5rem, 6vw, 5rem);
+            font-weight: 700;
+            margin-bottom: var(--space-md);
+            background: linear-gradient(135deg, var(--color-text), var(--color-accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .counter-display {
+            font-family: var(--font-display);
+            font-size: 8rem;
+            font-weight: 300;
+            color: var(--color-text);
+            line-height: 1;
+            margin: var(--space-lg) 0;
+            opacity: 0.1;
+            transition: opacity 0.5s, transform 0.5s;
+        }
+
+        .counter-display.active {
+            opacity: 1;
+            transform: scale(1.05);
+        }
+
+        /* CLOSING SECTION - Returns to void */
+        .closing-section {
+            position: relative;
+            background: linear-gradient(to bottom,
+                var(--color-midnight) 0%,
+                var(--color-deep) 50%,
+                var(--color-void) 100%
+            );
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            margin-top: -1px;
+        }
+
+        .closing-section::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 40vh;
+            background: linear-gradient(to bottom, var(--color-midnight), transparent);
+            pointer-events: none;
+        }
+
+        .closing-content {
+            max-width: 700px;
+            z-index: 10;
+            position: relative;
+        }
+
+        .closing-title {
+            font-family: var(--font-display);
+            font-size: clamp(2rem, 5vw, 4rem);
+            font-weight: 300;
+            margin-bottom: var(--space-md);
+            line-height: 1.2;
+        }
+
+        .closing-text {
+            color: var(--color-text-muted);
+            font-size: 1.25rem;
+            margin-bottom: var(--space-lg);
+        }
+
+        .cta-button {
+            display: inline-block;
+            padding: var(--space-sm) var(--space-lg);
+            background: transparent;
+            border: 1px solid rgba(99, 102, 241, 0.5);
+            color: var(--color-text);
+            font-family: var(--font-display);
+            font-size: 0.875rem;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            text-decoration: none;
+            border-radius: 50px;
+            transition: all 0.4s var(--ease-out-expo);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cta-button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--color-accent);
+            transform: translateX(-100%);
+            transition: transform 0.4s var(--ease-out-expo);
+            z-index: -1;
+        }
+
+        .cta-button:hover {
+            color: var(--color-void);
+            border-color: var(--color-accent);
+        }
+
+        .cta-button:hover::before {
+            transform: translateX(0);
+        }
+
+        .footer {
+            position: absolute;
+            bottom: var(--space-md);
+            left: 0;
+            width: 100%;
+            text-align: center;
+            color: var(--color-text-subtle);
+            font-size: 0.875rem;
+            opacity: 0.6;
+        }
+
+        /* Reduced Motion */
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+                scroll-behavior: auto !important;
+            }
+            
+            .parallax-layer,
+            .floating-card,
+            .hero-blob,
+            .visual-blob,
+            .visual-shape,
+            .floating-orb {
+                transform: none !important;
+            }
+            
+            .cursor, .cursor-dot {
+                display: none;
+            }
+            
+            body {
+                cursor: auto;
+            }
+        }
+
+        /* Mobile */
+        @media (pointer: coarse) {
+            .cursor, .cursor-dot {
+                display: none;
+            }
+            
+            body {
+                cursor: auto;
+            }
+            
+            .floating-card {
+                transform: none !important;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .content-grid {
+                grid-template-columns: 1fr;
+                gap: var(--space-lg);
+            }
+            
+            .content-text {
+                position: relative;
+                top: 0;
+            }
+            
+            .content-visual {
+                height: 400px;
+                order: -1;
+            }
+            
+            .floating-card {
+                width: 200px !important;
+                height: 280px !important;
+                font-size: 0.875rem;
+            }
+            
+            .card-1 { top: 5%; left: 5%; }
+            .card-2 { top: 25%; right: 5%; }
+            .card-3 { bottom: 10%; left: 15%; }
+            .card-4 { display: none; }
+            
+            .counter-display {
+                font-size: 4rem;
+            }
+            
+            /* Constrain blobs on mobile */
+            .hero-blob {
+                width: 200px !important;
+                height: 200px !important;
+                filter: blur(40px) !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="ambient-background"></div>
+    <div class="gradient-mesh"></div>
+    <div class="noise-overlay"></div>
+    
+    <div class="progress-bar" id="progressBar"></div>
+    
+    <div class="cursor" id="cursor"></div>
+    <div class="cursor-dot" id="cursorDot"></div>
+
+    <!-- HERO -->
+    <section class="hero" id="hero">
+        <canvas class="hero-bg-canvas" id="starfield"></canvas>
+        
+        <div class="hero-blob blob-1" data-speed="0.2"></div>
+        <div class="hero-blob blob-2" data-speed="0.4"></div>
+        
+        <div class="hero-content">
+            <span class="hero-eyebrow reveal-text">Est. 2024</span>
+            <h1 class="hero-title" data-speed="0.8">
+                <span class="reveal-text">Crafting</span><br>
+                <span class="reveal-text">Tomorrow</span>
+            </h1>
+            <p class="hero-subtitle reveal-text">
+                Digital experiences that transcend the ordinary. We blend artistry with engineering to create dimensional narratives.
+            </p>
+        </div>
+        
+        <div class="scroll-indicator">
+            <span>Explore</span>
+            <div class="scroll-line"></div>
+        </div>
+    </section>
+
+    <!-- DEPTH -->
+    <section class="depth-showcase" id="depth">
+        <div class="depth-container">
+            <div class="floating-card card-1" data-speed="0.3">
+                <h3 style="font-family: var(--font-display); margin-bottom: 1rem; color: var(--color-accent);">Strategy</h3>
+                <p style="color: var(--color-text-muted); font-size: 0.9rem;">Deep research and architectural planning that forms the foundation of every project.</p>
+            </div>
+            
+            <div class="floating-card card-2" data-speed="0.6">
+                <h3 style="font-family: var(--font-display); margin-bottom: 1rem; color: var(--color-warm);">Design</h3>
+                <p style="color: var(--color-text-muted); font-size: 0.9rem;">Visual systems that communicate emotion and establish lasting brand resonance.</p>
+            </div>
+            
+            <div class="floating-card card-3" data-speed="0.9">
+                <h3 style="font-family: var(--font-display); margin-bottom: 1rem; color: var(--color-gold);">Development</h3>
+                <p style="color: var(--color-text-muted); font-size: 0.9rem;">Precision engineering with cutting-edge technologies for flawless execution.</p>
+            </div>
+            
+            <div class="floating-card card-4" data-speed="0.15">
+                <div style="width: 100%; height: 100%; background: linear-gradient(135deg, rgba(255,255,255,0.03), transparent); border-radius: 16px;"></div>
+            </div>
+            
+            <div class="floating-orb orb-1" data-speed="0.25"></div>
+            <div class="floating-orb orb-2" data-speed="0.5"></div>
+            
+            <h2 class="depth-title reveal-text">Dimensional<br>Thinking</h2>
+        </div>
+    </section>
+    
+    <!-- CONTENT -->
+    <section class="content-section" id="content">
+        <div class="container">
+            <div class="content-grid">
+                <div class="content-text">
+                    <span class="section-label reveal-text">Our Philosophy</span>
+                    <h2 class="content-heading reveal-text">
+                        Depth isn't just visual—it's conceptual
+                    </h2>
+                    <p class="content-body reveal-text">
+                        Every pixel serves a purpose. Every interaction tells a story. We believe in building digital environments that exist in three dimensions: the visual plane, the temporal experience, and the emotional resonance.
+                    </p>
+                    
+                    <div class="stats-grid">
+                        <div class="stat-item reveal-text">
+                            <span class="stat-number" data-count="12">0</span>
+                            <span class="stat-label">Years Active</span>
+                        </div>
+                        <div class="stat-item reveal-text">
+                            <span class="stat-number" data-count="150">0</span>
+                            <span class="stat-label">Projects</span>
+                        </div>
+                        <div class="stat-item reveal-text">
+                            <span class="stat-number" data-count="48">0</span>
+                            <span class="stat-label">Awards</span>
+                        </div>
+                        <div class="stat-item reveal-text">
+                            <span class="stat-number" data-count="99">0</span>
+                            <span class="stat-label">Percent</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="content-visual">
+                    <div class="visual-blob" data-speed="0.2"></div>
+                    <div class="visual-shape" data-speed="0.6"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    
+    <!-- INTERACTIVE -->
+    <section class="interactive-section" id="interactive">
+        <div class="interactive-container">
+            <canvas class="interactive-canvas" id="particleCanvas"></canvas>
+            
+            <div class="interactive-content">
+                <span class="section-label reveal-text">The Journey</span>
+                <h2 class="interactive-title reveal-text">Progress in Motion</h2>
+                <p class="reveal-text" style="color: var(--color-text-muted); margin-bottom: 2rem;">
+                    Scroll to illuminate the path forward
+                </p>
+                
+                <div class="counter-display" id="scrollCounter">0%</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CLOSING -->
+    <section class="closing-section" id="closing">
+        <div class="closing-content">
+            <h2 class="closing-title reveal-text">Begin Your<br>Transformation</h2>
+            <p class="closing-text reveal-text">
+                The most compelling digital experiences are yet to be built. Let's create something that exists at the intersection of beauty and function.
+            </p>
+            <a href="#" class="cta-button reveal-text" data-hover>Start the Conversation</a>
+        </div>
+        
+        <div class="footer">
+            <p>&copy; 2024 Atelier Digital. All rights reserved.</p>
+        </div>
+    </section>
+
+    <script>
+        const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const isTouchDevice = window.matchMedia('(pointer: coarse)').matches;
+
+        let scrollY = 0;
+        let ticking = false;
+        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        
+        const parallaxElements = [];
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!prefersReducedMotion) {
+                initParallax();
+                initCursor();
+                initStarfield();
+                initParticles();
+            }
+            initScrollProgress();
+            initIntersectionObserver();
+            initTextReveal();
+        });
+
+        function initParallax() {
+            document.querySelectorAll('[data-speed]').forEach(el => {
+                parallaxElements.push({
+                    element: el,
+                    speed: parseFloat(el.dataset.speed),
+                    baseY: 0
+                });
+            });
+
+            window.addEventListener('scroll', handleScroll, { passive: true });
+        }
+
+        function handleScroll() {
+            scrollY = window.scrollY;
+            
+            if (!ticking) {
+                requestAnimationFrame(updateParallax);
+                ticking = true;
+            }
+        }
+
+        function updateParallax() {
+            parallaxElements.forEach(item => {
+                const yPos = scrollY * item.speed;
+                item.element.style.transform = `translate3d(0, ${yPos}px, 0)`;
+            });
+
+            const progress = Math.min(scrollY / docHeight, 1);
+            document.getElementById('progressBar').style.transform = `scaleX(${progress})`;
+            
+            updateInteractiveSection();
+            
+            ticking = false;
+        }
+
+        function initCursor() {
+            if (isTouchDevice) return;
+            
+            const cursor = document.getElementById('cursor');
+            const cursorDot = document.getElementById('cursorDot');
+            let mouseX = 0, mouseY = 0;
+            let cursorX = 0, cursorY = 0;
+            
+            document.addEventListener('mousemove', (e) => {
+                mouseX = e.clientX;
+                mouseY = e.clientY;
+                cursorDot.style.left = mouseX + 'px';
+                cursorDot.style.top = mouseY + 'px';
+            });
+
+            function animateCursor() {
+                cursorX += (mouseX - cursorX) * 0.1;
+                cursorY += (mouseY - cursorY) * 0.1;
+                cursor.style.left = cursorX + 'px';
+                cursor.style.top = cursorY + 'px';
+                requestAnimationFrame(animateCursor);
+            }
+            animateCursor();
+
+            document.querySelectorAll('a, button, [data-hover]').forEach(el => {
+                el.addEventListener('mouseenter', () => cursor.classList.add('hover'));
+                el.addEventListener('mouseleave', () => cursor.classList.remove('hover'));
+            });
+        }
+
+        function initStarfield() {
+            const canvas = document.getElementById('starfield');
+            const ctx = canvas.getContext('2d');
+            let width, height;
+            let stars = [];
+            
+            function resize() {
+                width = canvas.width = window.innerWidth;
+                height = canvas.height = window.innerHeight;
+            }
+            
+            window.addEventListener('resize', resize);
+            resize();
+            
+            for (let i = 0; i < 150; i++) {
+                stars.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    size: Math.random() * 1.5,
+                    speed: Math.random() * 0.3 + 0.1,
+                    opacity: Math.random()
+                });
+            }
+            
+            let frame = 0;
+            function animate() {
+                frame++;
+                ctx.clearRect(0, 0, width, height);
+                
+                stars.forEach(star => {
+                    star.y += star.speed;
+                    if (star.y > height) star.y = 0;
+                    
+                    const twinkle = Math.sin(frame * 0.05 + star.x) * 0.5 + 0.5;
+                    ctx.beginPath();
+                    ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(255, 255, 255, ${star.opacity * twinkle * 0.4})`;
+                    ctx.fill();
+                });
+                
+                requestAnimationFrame(animate);
+            }
+            animate();
+        }
+
+        function initParticles() {
+            const canvas = document.getElementById('particleCanvas');
+            const ctx = canvas.getContext('2d');
+            let width, height;
+            let particles = [];
+            
+            function resize() {
+                width = canvas.width = window.innerWidth;
+                height = canvas.height = window.innerHeight;
+            }
+            
+            window.addEventListener('resize', resize);
+            resize();
+            
+            for (let i = 0; i < 80; i++) {
+                particles.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    vx: (Math.random() - 0.5) * 0.3,
+                    vy: (Math.random() - 0.5) * 0.3,
+                    size: Math.random() * 2 + 0.5
+                });
+            }
+            
+            function animate() {
+                ctx.clearRect(0, 0, width, height);
+                
+                particles.forEach((p, i) => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    
+                    if (p.x < 0 || p.x > width) p.vx *= -1;
+                    if (p.y < 0 || p.y > height) p.vy *= -1;
+                    
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    ctx.fillStyle = 'rgba(99, 102, 241, 0.4)';
+                    ctx.fill();
+                    
+                    for (let j = i + 1; j < particles.length; j++) {
+                        const p2 = particles[j];
+                        const dx = p.x - p2.x;
+                        const dy = p.y - p2.y;
+                        const dist = Math.sqrt(dx * dx + dy * dy);
+                        
+                        if (dist < 120) {
+                            ctx.beginPath();
+                            ctx.moveTo(p.x, p.y);
+                            ctx.lineTo(p2.x, p2.y);
+                            ctx.strokeStyle = `rgba(99, 102, 241, ${0.15 * (1 - dist / 120)})`;
+                            ctx.stroke();
+                        }
+                    }
+                });
+                
+                requestAnimationFrame(animate);
+            }
+            animate();
+        }
+
+        function initScrollProgress() {
+            // Handled in updateParallax
+        }
+
+        function initIntersectionObserver() {
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('visible');
+                        
+                        if (entry.target.classList.contains('stat-item') && !entry.target.dataset.counted) {
+                            entry.target.dataset.counted = 'true';
+                            animateCounter(entry.target.querySelector('.stat-number'));
+                        }
+                    }
+                });
+            }, {
+                threshold: 0.1,
+                rootMargin: '0px 0px -50px 0px'
+            });
+            
+            document.querySelectorAll('.reveal-text').forEach(el => observer.observe(el));
+            document.querySelectorAll('.stat-item').forEach(el => observer.observe(el));
+        }
+
+        function initTextReveal() {
+            setTimeout(() => {
+                document.querySelectorAll('.hero .reveal-text').forEach((el, i) => {
+                    setTimeout(() => el.classList.add('visible'), i * 200);
+                });
+            }, 300);
+        }
+
+        function animateCounter(element) {
+            if (!element) return;
+            const target = parseInt(element.dataset.count);
+            const duration = 2000;
+            const start = performance.now();
+            
+            function update(currentTime) {
+                const elapsed = currentTime - start;
+                const progress = Math.min(elapsed / duration, 1);
+                const ease = 1 - Math.pow(1 - progress, 3);
+                
+                const current = Math.floor(target * ease);
+                element.textContent = current + (target > 100 ? '+' : '');
+                
+                if (progress < 1) {
+                    requestAnimationFrame(update);
+                }
+            }
+            
+            requestAnimationFrame(update);
+        }
+
+        function updateInteractiveSection() {
+            const section = document.getElementById('interactive');
+            const rect = section.getBoundingClientRect();
+            const counter = document.getElementById('scrollCounter');
+            
+            if (rect.top < window.innerHeight && rect.bottom > 0) {
+                const sectionHeight = section.offsetHeight;
+                const scrolled = Math.min(Math.max(-rect.top / (sectionHeight - window.innerHeight), 0), 1);
+                const percentage = Math.floor(scrolled * 100);
+                
+                counter.textContent = percentage + '%';
+                
+                if (percentage > 0 && percentage < 100) {
+                    counter.classList.add('active');
+                } else {
+                    counter.classList.remove('active');
+                }
+                
+                const hue = 240 + (scrolled * 60);
+                counter.style.color = `hsl(${hue}, 70%, 70%)`;
+            }
+        }
+
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth' });
+                }
+            });
+        });
+    </script>
+</body>
+</html>
